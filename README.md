@@ -1,22 +1,98 @@
 # ShardGuard
 
-ShardGuard checks local Parquet shards for schema drift before loading rows.
-It reports missing fields, rejects incompatible types and can check column
-names against a Hugging Face dataset card. This is a read-only prototype.
+[![Tests](https://github.com/abhinavansh18/shardguard/actions/workflows/tests.yml/badge.svg)](https://github.com/abhinavansh18/shardguard/actions/workflows/tests.yml)
+[MIT license](LICENSE) · [Releases](https://github.com/abhinavansh18/shardguard/releases)
 
-## Quick start
+**Find schema changes across local Parquet files before reading rows.** ShardGuard
+inspects each file's metadata, reports missing fields and rejects conflicting
+types. Its Polars scan preserves columns that only appear in later files.
+The prototype reads local files without rewriting them.
 
-Use Python 3.13 in PowerShell. The requirements include test and benchmark dependencies.
+## Install
 
-    python -m venv .venv
-    .venv/Scripts/python -m pip install -r requirements.txt
-    .venv/Scripts/python regressions.py
-    .venv/Scripts/python demo.py
-    .venv/Scripts/python shardguard.py C:/path/to/shards
-    .venv/Scripts/python -m unittest -v
+Use Python 3.13 in a virtual environment. Install the GitHub release directly.
+The unrelated PyPI package named shardguard is a GPU utility.
+
+~~~sh
+python -m pip install https://github.com/abhinavansh18/shardguard/releases/download/v0.1.0/shardguard_parquet-0.1.0-py3-none-any.whl
+shardguard-parquet ./data
+~~~
+
+To remove the package, run python -m pip uninstall shardguard-parquet.
+
+## Try it
+
+Three files contain one row each. Only the middle file has column c.
+Run this standalone example after installing the wheel.
+
+~~~python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import polars as pl
+from shardguard_parquet import inspect_shards, scan
+
+with TemporaryDirectory() as folder:
+    for i, row in enumerate([{"a": 1}, {"a": 2, "c": 3}, {"a": 4}]):
+        pl.DataFrame([row]).write_parquet(Path(folder) / f"{i}.parquet")
+    paths, schema, missing = inspect_shards(folder)
+    print({p.name: fields for p, fields in missing.items()})
+    print(scan(folder).collect().rows())
+~~~
+
+~~~text
+{'0.parquet': ['c'], '1.parquet': [], '2.parquet': ['c']}
+[(1, None), (2, 3), (4, None)]
+~~~
+
+## Benchmark at a glance
+
+Historical Windows benchmark on 10,000 local files with two consecutive schema
+groups. Three trials per version. Lower is better in both charts.
+
+~~~text
+Median inspection time                      Peak sampled memory
+Original Rust    ###################### 4.39 s     ##################### 102.6 MiB
+Fixed workers    ###################    3.79 s     ####################  102.4 MiB
+Shared schemas   #############          2.60 s     ###############         75.6 MiB
+~~~
+
+The final version combines fixed workers with shared schemas. Compared with the
+original Rust helper, median time fell 41% and peak sampled memory fell 26%.
+See [trial data and limitations](#fixed-workers-and-repeated-schemas) below.
+These results measure metadata inspection, not end-to-end query speed.
+
+## Check files in GitHub Actions
+
+After checkout, Python 3.13 setup and data generation, add these steps to a job:
+
+~~~yaml
+- run: python -m pip install https://github.com/abhinavansh18/shardguard/releases/download/v0.1.0/shardguard_parquet-0.1.0-py3-none-any.whl
+- run: shardguard-parquet ./data
+~~~
+
+Missing columns are informational. Add --card ./README.md to enforce top-level
+names against a dataset card. Use trusted, stable local files.
+
+## Development
+
+From a source checkout with Python 3.13 and an activated virtual environment:
+
+~~~sh
+python -m pip install -r requirements.txt .
+python demo.py
+python regressions.py
+python -m unittest -v
+~~~
+
+The wheel uses the default Python reader. For Rust, run from the checkout.
+On Linux or macOS, create target/ and run rustc --edition 2021 -O footers.rs -o target/footers.exe
+(the helper uses the same filename on all platforms). Windows instructions follow below.
+Set SHARDGUARD_ENGINE=rust for the source command python shardguard.py ./data.
+
+## Scope and limits
 
 The CLI reports missing fields and exits 2 on schema conflicts or empty input.
-In Python, use shardguard.scan(folder).collect() to read with null insertion.
+In Python, use shardguard_parquet.scan(folder).collect() to read with null insertion.
 Only use on a stable, flat folder of *.parquet files from one logical dataset
 where absent columns are allowed. A rename looks like two different columns.
 This does not infer the latest schema, check required fields, validate row

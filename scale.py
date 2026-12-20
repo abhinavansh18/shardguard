@@ -40,7 +40,7 @@ def measure(root, mode, count):
     import psutil
 
     command = [
-        str(Path(__file__).parent / ".venv/Scripts/python.exe"),
+        sys.executable,
         __file__,
         str(root),
         mode,

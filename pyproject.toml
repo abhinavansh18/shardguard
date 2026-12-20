@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shardguard-parquet"
+version = "0.1.0"
+description = "Inspect Parquet schema drift before loading rows"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = ["polars==2.2.0", "PyYAML==6.0.5"]
+
+[project.urls]
+Repository = "https://github.com/abhinavansh18/shardguard"
+
+[project.scripts]
+shardguard-parquet = "shardguard_parquet:main"
+
+[tool.setuptools]
+py-modules = ["shardguard_parquet", "_shardguard_rust"]
