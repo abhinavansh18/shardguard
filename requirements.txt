@@ -1,0 +1,4 @@
+polars==2.2.0
+pyarrow==26.0.1
+PyYAML==6.0.5
+psutil==6.1.0
