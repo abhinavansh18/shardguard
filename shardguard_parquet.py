@@ -71,7 +71,12 @@ def absent_fields(schema, fields, prefix=""):
 
 
 def inspect_shards(folder, *, card=None, engine=None):
-    paths = sorted(Path(folder).glob("*.parquet"))
+    root = Path(folder)
+    if not root.exists():
+        raise FileNotFoundError(f"Parquet folder not found: {root}")
+    if not root.is_dir():
+        raise NotADirectoryError(f"Expected a Parquet folder: {root}")
+    paths = sorted(root.glob("*.parquet"))
     if not paths:
         raise ValueError("Expected at least one .parquet file")
     schema = {}

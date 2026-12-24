@@ -17,6 +17,13 @@ class ShardTests(unittest.TestCase):
     def write(self, index, **columns):
         pq.write_table(pa.table(columns), self.root / f"{index}.parquet")
 
+    def test_missing_folder(self):
+        with self.assertRaisesRegex(FileNotFoundError, "missing"):
+            inspect_shards(self.root / "missing")
+        self.write(1, a=[1])
+        with self.assertRaisesRegex(NotADirectoryError, "1.parquet"):
+            inspect_shards(self.root / "1.parquet")
+
     def test_middle_only_column(self):
         self.write(1, a=[1])
         self.write(2, a=[2], c=[3])

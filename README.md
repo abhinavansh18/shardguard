@@ -70,6 +70,9 @@ After checkout, Python 3.13 setup and data generation, add these steps to a job:
 - run: shardguard-parquet ./data
 ~~~
 
+Pass an existing folder, even for a single shard. A missing path, a file
+instead of a folder, and an empty folder produce separate diagnostics.
+
 Missing columns are informational. Add --card ./README.md to enforce top-level
 names against a dataset card. The closing YAML delimiter must start in the
 first column and may have trailing spaces or tabs. Use trusted, stable local files.
