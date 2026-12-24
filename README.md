@@ -71,7 +71,8 @@ After checkout, Python 3.13 setup and data generation, add these steps to a job:
 ~~~
 
 Missing columns are informational. Add --card ./README.md to enforce top-level
-names against a dataset card. Use trusted, stable local files.
+names against a dataset card. The closing YAML delimiter must start in the
+first column and may have trailing spaces or tabs. Use trusted, stable local files.
 
 ## Development
 

@@ -54,6 +54,16 @@ class ShardTests(unittest.TestCase):
         card.write_text(card.read_text().replace("old_column", "new_column"))
         inspect_shards(self.root, card=card)
 
+    def test_card_delimiter_trailing_spaces(self):
+        self.write(1, a=[1])
+        card = self.root / "README.md"
+        header = "---  \ndataset_info:\n  features: [{name: a}]\n"
+        card.write_text(header + "---  \n# Dataset\nNot YAML: [\n")
+        inspect_shards(self.root, card=card)
+        card.write_text(header + "  ---  \n")
+        with self.assertRaisesRegex(ValueError, "complete YAML header"):
+            inspect_shards(self.root, card=card)
+
     def test_card_checks_each_shard(self):
         self.write(1, a=[1])
         self.write(2, a=[2], b=[3])

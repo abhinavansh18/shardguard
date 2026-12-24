@@ -17,12 +17,16 @@ def card_columns(card):
         header = text[:1_048_576].splitlines()
         if len(text) > 1_048_576:
             header = header[:-1]
-    if not header or header[0].strip() != "---" or "---" not in header[1:]:
+    end = next(
+        (i for i, line in enumerate(header) if i and line.rstrip(" \t") == "---"),
+        None,
+    )
+    if not header or header[0].strip() != "---" or end is None:
         raise ValueError(
             "Expected a complete YAML header within the first million characters of the card"
         )
     try:
-        metadata = yaml.safe_load("\n".join(header[1 : header.index("---", 1)]))
+        metadata = yaml.safe_load("\n".join(header[1:end]))
     except (yaml.YAMLError, RecursionError) as exc:
         raise ValueError("Invalid YAML in dataset card") from exc
     info = metadata.get("dataset_info") if isinstance(metadata, dict) else None
