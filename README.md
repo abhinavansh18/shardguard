@@ -70,6 +70,7 @@ After checkout, Python 3.13 setup and data generation, add these steps to a job:
 - run: shardguard-parquet ./data
 ~~~
 
+Inspection skips subdirectories, including ones whose names end in .parquet.
 Pass an existing folder, even for a single shard. A missing path, a file
 instead of a folder, and an empty folder produce separate diagnostics.
 

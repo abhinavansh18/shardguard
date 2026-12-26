@@ -76,7 +76,7 @@ def inspect_shards(folder, *, card=None, engine=None):
         raise FileNotFoundError(f"Parquet folder not found: {root}")
     if not root.is_dir():
         raise NotADirectoryError(f"Expected a Parquet folder: {root}")
-    paths = sorted(root.glob("*.parquet"))
+    paths = sorted(path for path in root.glob("*.parquet") if not path.is_dir())
     if not paths:
         raise ValueError("Expected at least one .parquet file")
     schema = {}
