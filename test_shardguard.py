@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -16,6 +17,14 @@ class ShardTests(unittest.TestCase):
 
     def write(self, index, **columns):
         pq.write_table(pa.table(columns), self.root / f"{index}.parquet")
+
+    @patch.dict("os.environ", {"SHARDGUARD_ENGINE": "invalid"})
+    def test_explicit_engine_overrides_environment(self):
+        self.write(1, a=[1])
+        with self.assertRaisesRegex(ValueError, "Unknown engine: invalid"):
+            inspect_shards(self.root)
+        paths, _, _ = inspect_shards(self.root, engine="python")
+        self.assertEqual(paths, [self.root / "1.parquet"])
 
     def test_directory_with_parquet_suffix(self):
         (self.root / "archive.parquet").mkdir()
